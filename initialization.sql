@@ -25,6 +25,7 @@ CREATE TABLE bar.Tips (
 
 CREATE TABLE bar.Storage (
 	item_id SERIAL PRIMARY KEY,
+	item_name VARCHAR(255) NOT NULL,
 	item_count INTEGER CHECK (item_count >= 0),
 	invert_date DATE DEFAULT NOW()
 );
