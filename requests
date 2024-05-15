@@ -1,0 +1,89 @@
+-- 1.Все сотрудники, уволенные в мае 2022 года
+SELECT full_name
+FROM bar.Staff
+WHERE fire_time BETWEEN '2022-05-01' AND '2022-05-31';
+
+
+-- 2.Сумма чаевых всех сотрудников в мае
+SELECT SUM(tip_size)
+FROM bar.Tips
+WHERE tip_date BETWEEN '2022-05-01' AND '2022-05-31';
+
+
+-- 3.Общая стоимость всех заказов в мае
+SELECT SUM(dr_cost * dr_num)
+FROM bar.OrdersxMenu
+INNER JOIN bar.Orders ON bar.OrdersxMenu.order_id = bar.Orders.order_id
+INNER JOIN bar.Menu ON bar.OrdersxMenu.drink_id = bar.Menu.drink_id
+WHERE bar.Orders.order_time BETWEEN '2022-05-01' AND '2022-05-31';
+
+
+-- 4.Список сотрудников, принявших больше одного заказа,
+--отсортированные по убыванию числа заказов
+SELECT full_name, COUNT(DISTINCT order_id) AS order_count
+FROM bar.Staff
+LEFT JOIN bar.Orders ON bar.Staff.staff_id = bar.Orders.staff_id
+GROUP BY bar.Staff.staff_id
+HAVING COUNT(DISTINCT order_id) > 1
+ORDER BY order_count DESC;
+
+
+-- 5.Получить список всех заказов, где было пиво
+SELECT *
+FROM bar.Orders
+INNER JOIN bar.OrdersxMenu ON bar.Orders.order_id = bar.OrdersxMenu.order_id
+INNER JOIN bar.Menu ON bar.OrdersxMenu.drink_id = bar.Menu.drink_id
+WHERE bar.Menu.dr_name LIKE '%Пиво%';
+
+
+-- 6.Список сотрудников, которым хоть раз давали на чай 7000 или больше
+SELECT full_name
+FROM bar.Staff
+INNER JOIN bar.Tips ON bar.Staff.staff_id = bar.Tips.staff_id
+WHERE bar.Tips.tip_size >= 7000;
+
+
+-- 7.Список сотрудников, чья ЗП+чай в мае были больше 100к
+SELECT full_name
+FROM bar.Staff st
+WHERE staff_id IN (
+    SELECT staff_id
+    FROM (
+        SELECT st.staff_id, SUM(salary + tip_size) AS total_earnings
+        FROM bar.Salaries
+        INNER JOIN bar.Tips ON bar.Salaries.staff_id = bar.Tips.staff_id
+        WHERE bar.Salaries.month = '2022-06-01' AND bar.Tips.tip_date BETWEEN '2022-05-01' AND '2022-05-31'
+        GROUP BY st.staff_id
+    ) AS subquery
+    WHERE total_earnings > 100000
+);
+
+
+-- 8.Напитки, которые не были заказаны
+SELECT dr_name
+FROM bar.Menu
+LEFT JOIN bar.OrdersxMenu ON bar.Menu.drink_id = bar.OrdersxMenu.drink_id
+WHERE bar.OrdersxMenu.drink_id IS NULL;
+
+
+-- 9.Все напитки, проданные 2022-05-18
+SELECT dr_name
+FROM bar.Menu
+INNER JOIN bar.OrdersxMenu ON bar.Menu.drink_id = bar.OrdersxMenu.drink_id
+INNER JOIN bar.Orders ON bar.OrdersxMenu.order_id = bar.Orders.order_id
+WHERE bar.Orders.order_time = '2022-05-18';
+
+
+-- 10.Прибыль бара за май
+SELECT
+(SELECT SUM(salary)
+FROM bar.Salaries
+WHERE month = '2022-06-01') - 
+(SELECT SUM(dr_cost * dr_num)
+FROM bar.OrdersxMenu
+INNER JOIN bar.Orders ON bar.OrdersxMenu.order_id = bar.Orders.order_id
+INNER JOIN bar.Menu ON bar.OrdersxMenu.drink_id = bar.Menu.drink_id
+WHERE bar.Orders.order_time BETWEEN '2022-05-01' AND '2022-05-31') AS profit;
+
+
+
